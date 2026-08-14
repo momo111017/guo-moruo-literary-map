@@ -1,0 +1,72 @@
+import { geoMercator, geoPath, type GeoPath, type GeoProjection } from 'd3-geo';
+import { feature } from 'topojson-client';
+import landTopology from '../assets/land-110m.json';
+import type { Coordinates } from '../content/types';
+
+type TopologyLike = {
+  type: 'Topology';
+  objects: { land: unknown };
+};
+
+const MAP_BOUNDS = {
+  minLongitude: 95,
+  maxLongitude: 145,
+  minLatitude: 8,
+  maxLatitude: 50,
+} as const;
+
+const boundsFeature = {
+  type: 'Polygon' as const,
+  coordinates: [[
+    [MAP_BOUNDS.minLongitude, MAP_BOUNDS.minLatitude],
+    [MAP_BOUNDS.maxLongitude, MAP_BOUNDS.minLatitude],
+    [MAP_BOUNDS.maxLongitude, MAP_BOUNDS.maxLatitude],
+    [MAP_BOUNDS.minLongitude, MAP_BOUNDS.maxLatitude],
+    [MAP_BOUNDS.minLongitude, MAP_BOUNDS.minLatitude],
+  ]],
+};
+
+export interface LiteraryProjection {
+  projection: GeoProjection;
+  path: GeoPath;
+  land: GeoJSON.Feature | GeoJSON.FeatureCollection;
+  projectCoordinate: (coordinates: Coordinates) => [number, number] | null;
+}
+
+export function createLiteraryProjection(width: number, height: number): LiteraryProjection {
+  const projection = geoMercator()
+    .center([120, 29])
+    .fitExtent(
+      [[24, 24], [Math.max(48, width - 24), Math.max(48, height - 24)]],
+      boundsFeature,
+    );
+
+  const topology = landTopology as unknown as TopologyLike;
+  const land = feature(topology as never, topology.objects.land as never) as unknown as
+    | GeoJSON.Feature
+    | GeoJSON.FeatureCollection;
+
+  return {
+    projection,
+    path: geoPath(projection),
+    land,
+    projectCoordinate(coordinates) {
+      const [longitude, latitude] = coordinates;
+      if (
+        !Number.isFinite(longitude) ||
+        !Number.isFinite(latitude) ||
+        longitude < MAP_BOUNDS.minLongitude ||
+        longitude > MAP_BOUNDS.maxLongitude ||
+        latitude < MAP_BOUNDS.minLatitude ||
+        latitude > MAP_BOUNDS.maxLatitude
+      ) {
+        return null;
+      }
+
+      const point = projection([longitude, latitude]);
+      return point ? [point[0], point[1]] : null;
+    },
+  };
+}
+
+export { MAP_BOUNDS };
