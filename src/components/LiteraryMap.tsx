@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
+import { useMemo } from 'react';
 import type { Location, RouteSegment } from '../content/types';
+import { IMAGE_MAP_HEIGHT, IMAGE_MAP_WIDTH, getImageMapPoint } from '../geo/image-map-points';
 import { getMapLabelPlacement, getMapPlaceLabel } from '../geo/place-label';
-import { createLiteraryProjection } from '../geo/projection';
 import { getRouteEra } from '../geo/route-visibility';
 
 interface LiteraryMapProps {
@@ -16,9 +16,6 @@ interface LiteraryMapProps {
   onSelectLocation: (id: string) => void;
 }
 
-const WIDTH = 900;
-const HEIGHT = 620;
-
 export function LiteraryMap({
   locations,
   routes,
@@ -30,43 +27,15 @@ export function LiteraryMap({
   selectedLocationId,
   onSelectLocation,
 }: LiteraryMapProps) {
-  const map = useMemo(() => createLiteraryProjection(WIDTH, HEIGHT), []);
-  const defaultView = { scale: 1.22, x: 0, y: 10 };
-  const [view, setView] = useState(defaultView);
-  const drag = useRef<{ x: number; y: number; originX: number; originY: number } | null>(null);
-
   const projected = useMemo(() => new Map(locations.map((location) => [
     location.id,
-    map.projectCoordinate(location.coordinates),
-  ])), [locations, map]);
+    getImageMapPoint(location.id),
+  ])), [locations]);
   const orderedLocations = useMemo(() => [...locations].sort((a, b) => {
     const priority = (location: Location) =>
       (location.id === selectedLocationId ? 2 : 0) + (currentLocationIds.includes(location.id) ? 1 : 0);
     return priority(a) - priority(b);
   }), [locations, selectedLocationId, currentLocationIds]);
-
-  const zoom = (next: number) => setView((current) => ({ ...current, scale: Math.max(1.08, Math.min(2.4, next)) }));
-
-  const onWheel = (event: WheelEvent<SVGSVGElement>) => {
-    event.preventDefault();
-    zoom(view.scale + (event.deltaY > 0 ? -0.14 : 0.14));
-  };
-
-  const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
-    if (view.scale <= 1.08) return;
-    drag.current = { x: event.clientX, y: event.clientY, originX: view.x, originY: view.y };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-
-  const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
-    if (!drag.current) return;
-    const limit = 180 * view.scale;
-    setView((current) => ({
-      ...current,
-      x: Math.max(-limit, Math.min(limit, drag.current!.originX + event.clientX - drag.current!.x)),
-      y: Math.max(-limit, Math.min(limit, drag.current!.originY + event.clientY - drag.current!.y)),
-    }));
-  };
 
   return (
     <div className="map-shell">
@@ -83,19 +52,19 @@ export function LiteraryMap({
       <div className="map-stage">
         <svg
           className="literary-map"
-          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          viewBox={`0 0 ${IMAGE_MAP_WIDTH} ${IMAGE_MAP_HEIGHT}`}
+          preserveAspectRatio="xMidYMid slice"
           role="img"
           aria-label={`郭沫若文学行旅地图，当前年份 ${year}`}
-          onWheel={onWheel}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={() => { drag.current = null; }}
-          onPointerCancel={() => { drag.current = null; }}
         >
-          <rect className="map-water" width={WIDTH} height={HEIGHT} />
-          <g transform={`translate(${view.x + WIDTH / 2} ${view.y + HEIGHT / 2}) scale(${view.scale}) translate(${-WIDTH / 2} ${-HEIGHT / 2})`}>
-            <path className="map-land" d={map.path(map.land) ?? undefined} />
-            <g className="map-routes" aria-hidden="true">
+          <rect className="map-water" width={IMAGE_MAP_WIDTH} height={IMAGE_MAP_HEIGHT} />
+          <image
+            href="/media/east-asia-ink-map-background-v1.png"
+            width={IMAGE_MAP_WIDTH}
+            height={IMAGE_MAP_HEIGHT}
+            preserveAspectRatio="xMidYMid slice"
+          />
+          <g className="map-routes" aria-hidden="true">
               {routes.map((route) => {
                 const from = projected.get(route.fromId);
                 const to = projected.get(route.toId);
@@ -107,8 +76,8 @@ export function LiteraryMap({
                 if (era === 'future') return null;
                 return <path key={route.id} className={`route-line route-line--${era}`} d={d} />;
               })}
-            </g>
-            <g className="map-locations">
+          </g>
+          <g className="map-locations">
               {orderedLocations.map((location) => {
                 const point = projected.get(location.id);
                 if (!point) return null;
@@ -146,14 +115,8 @@ export function LiteraryMap({
                   </g>
                 );
               })}
-            </g>
           </g>
         </svg>
-        <div className="map-tools" aria-label="地图缩放">
-          <button type="button" onClick={() => zoom(view.scale + 0.25)} aria-label="放大地图">放大</button>
-          <button type="button" onClick={() => zoom(view.scale - 0.25)} aria-label="缩小地图">缩小</button>
-          <button type="button" onClick={() => setView(defaultView)}>复位</button>
-        </div>
         <div className="map-year-stamp" aria-hidden="true"><span>{year}</span><small>当前节点</small></div>
       </div>
       <div className="map-place-index" aria-label="当前阶段地点列表">
