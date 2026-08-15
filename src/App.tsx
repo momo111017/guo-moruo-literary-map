@@ -1,5 +1,6 @@
-import { Component, useEffect, useMemo, useReducer, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useEffect, useMemo, useReducer, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import { appReducer, createInitialState, selectActivePeriod, selectCurrentEvent, selectSelectedLocation } from './app/app-state';
+import { SECTION_IDS, chooseObservedSection, type SectionId } from './app/section-navigation';
 import { About } from './components/About';
 import { Archive } from './components/Archive';
 import { LiteraryMap } from './components/LiteraryMap';
@@ -21,6 +22,10 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
 function Experience() {
   const [state, dispatch] = useReducer((current: ReturnType<typeof createInitialState>, action: Parameters<typeof appReducer>[1]) => appReducer(current, action, content), content, createInitialState);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<SectionId>('map');
+  const navigationTargetRef = useRef<SectionId | null>(null);
+  const navigationUnlockTimerRef = useRef<number | null>(null);
+  const visibilityRef = useRef(new Map<SectionId, number>());
   const event = selectCurrentEvent(state, content);
   const activePeriod = selectActivePeriod(state, content);
   const selectedLocation = selectSelectedLocation(state, content);
@@ -37,6 +42,46 @@ function Experience() {
     }
   }, []);
 
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const id = entry.target.id as SectionId;
+        visibilityRef.current.set(id, entry.isIntersecting ? entry.intersectionRatio : 0);
+      }
+
+      const lockedTarget = navigationTargetRef.current;
+      if (lockedTarget) {
+        const top = document.getElementById(lockedTarget)?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY;
+        if (Math.abs(top - 64) <= 12) {
+          navigationTargetRef.current = null;
+          if (navigationUnlockTimerRef.current !== null) {
+            window.clearTimeout(navigationUnlockTimerRef.current);
+            navigationUnlockTimerRef.current = null;
+          }
+        } else {
+          setActiveSection(lockedTarget);
+          return;
+        }
+      }
+
+      const next = chooseObservedSection(
+        [...visibilityRef.current].map(([id, ratio]) => ({ id, ratio })),
+        null,
+      );
+      if (next) setActiveSection(next);
+    }, { rootMargin: '-64px 0px -45% 0px', threshold: [0, 0.1, 0.25, 0.5, 0.75] });
+
+    for (const id of SECTION_IDS) {
+      const section = document.getElementById(id);
+      if (section) observer.observe(section);
+    }
+
+    return () => {
+      observer.disconnect();
+      if (navigationUnlockTimerRef.current !== null) window.clearTimeout(navigationUnlockTimerRef.current);
+    };
+  }, []);
+
   const sources = useMemo(() => selectedLocation
     ? content.sources.filter((source) => selectedLocation.sourceIds.includes(source.id))
     : [], [selectedLocation]);
@@ -44,8 +89,15 @@ function Experience() {
     ? content.archiveItems.filter((item) => selectedLocation.mediaIds.includes(item.id))
     : [], [selectedLocation]);
 
-  const go = (id: string) => {
-    document.querySelector(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const go = (id: SectionId) => {
+    navigationTargetRef.current = id;
+    setActiveSection(id);
+    if (navigationUnlockTimerRef.current !== null) window.clearTimeout(navigationUnlockTimerRef.current);
+    navigationUnlockTimerRef.current = window.setTimeout(() => {
+      navigationTargetRef.current = null;
+      navigationUnlockTimerRef.current = null;
+    }, 1800);
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     setMenuOpen(false);
   };
 
@@ -55,9 +107,9 @@ function Experience() {
       <header className="site-header">
         <button type="button" className="menu-toggle" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>导航</button>
         <nav className={menuOpen ? 'is-open' : ''} aria-label="页面导航">
-          <button type="button" aria-current="page" onClick={() => go('#map')}>地图</button>
-          <button type="button" onClick={() => go('#archive')}>实践档案</button>
-          <button type="button" onClick={() => go('#about')}>关于项目</button>
+          <button type="button" aria-current={activeSection === 'map' ? 'page' : undefined} onClick={() => go('map')}>地图</button>
+          <button type="button" aria-current={activeSection === 'archive' ? 'page' : undefined} onClick={() => go('archive')}>实践档案</button>
+          <button type="button" aria-current={activeSection === 'about' ? 'page' : undefined} onClick={() => go('about')}>关于项目</button>
         </nav>
         <div className="header-credit">四川大学 · 暑期社会实践</div>
       </header>
