@@ -76,11 +76,7 @@ export function appReducer(
   }
 
   const currentIndex = events.findIndex((event) => event.id === state.currentEventId);
-  const allowed = state.periodFilterId
-    ? events.filter((event) => event.periodId === state.periodFilterId)
-    : events;
-  const allowedIndex = allowed.findIndex((event) => event.id === state.currentEventId);
-  const next = allowed[allowedIndex + 1];
+  const next = events[currentIndex + 1];
 
   if (!next || currentIndex === -1) return { ...state, isPlaying: false };
   return moveToEvent(next, true);

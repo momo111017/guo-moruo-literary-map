@@ -17,11 +17,24 @@ describe('app state', () => {
     expect(moved.selectedLocationId).toBe('beijing');
   });
 
-  it('stops playback at the end of the selected range', () => {
+  it('continues playback across the selected period boundary', () => {
     const state = {
       currentEventId: 'event-1942',
       periodFilterId: 'wartime',
       selectedLocationId: 'chongqing',
+      isPlaying: true,
+    };
+    const next = appReducer(state, { type: 'next-event' }, content);
+    expect(next.currentEventId).toBe('event-1949');
+    expect(next.periodFilterId).toBeNull();
+    expect(next.isPlaying).toBe(true);
+  });
+
+  it('stops playback only after the final event', () => {
+    const state = {
+      currentEventId: 'event-1978',
+      periodFilterId: 'new-china',
+      selectedLocationId: 'beijing',
       isPlaying: true,
     };
     expect(appReducer(state, { type: 'next-event' }, content).isPlaying).toBe(false);
