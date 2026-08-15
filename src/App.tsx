@@ -44,20 +44,18 @@ function Experience() {
     ? content.archiveItems.filter((item) => selectedLocation.mediaIds.includes(item.id))
     : [], [selectedLocation]);
 
-  const go = (id: string) => { document.querySelector(id)?.scrollIntoView({ behavior: 'smooth' }); setMenuOpen(false); };
+  const go = (id: string) => {
+    document.querySelector(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setMenuOpen(false);
+  };
 
   return (
     <>
       <a className="skip-link" href="#map">跳到文学地图</a>
       <header className="site-header">
-        <button className="brand" type="button" onClick={() => go('#map')} aria-label="返回地图首页">
-          <span className="brand-seal" aria-hidden="true">文</span>
-          <span><strong>文脉行旅</strong><small>郭沫若文学地图</small></span>
-        </button>
         <button type="button" className="menu-toggle" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>导航</button>
         <nav className={menuOpen ? 'is-open' : ''} aria-label="页面导航">
           <button type="button" aria-current="page" onClick={() => go('#map')}>地图</button>
-          <button type="button" onClick={() => go('#periods')}>人生阶段</button>
           <button type="button" onClick={() => go('#archive')}>实践档案</button>
           <button type="button" onClick={() => go('#about')}>关于项目</button>
         </nav>
@@ -66,33 +64,13 @@ function Experience() {
 
       <main>
         <section id="map" className="hero-map" aria-label="文学地图主视图">
-          <aside id="periods" className="intro-rail">
-            <div className="intro-copy">
-              <span className="eyebrow">LITERARY JOURNEY</span>
-              <h1>文脉<br />行旅</h1>
-              <p className="intro-subtitle">郭沫若文学地图</p>
-              <p className="intro-note">沿着地点，重读一位作家的时代轨迹。</p>
-              <button type="button" className="primary-action" onClick={() => dispatch({ type: 'toggle-play' })}>{state.isPlaying ? '暂停行旅' : '开始探索'}</button>
-            </div>
-            <div className="period-list" aria-label="人生阶段筛选">
-              <button type="button" className={!state.periodFilterId ? 'is-active' : ''} aria-pressed={!state.periodFilterId} onClick={() => dispatch({ type: 'select-period', periodId: null })}>
-                <span>00</span><strong>全部路线</strong><small>1892—1978</small>
-              </button>
-              {content.periods.map((period, index) => (
-                <button type="button" key={period.id} className={state.periodFilterId === period.id ? 'is-active' : ''} aria-pressed={state.periodFilterId === period.id} onClick={() => dispatch({ type: 'select-period', periodId: period.id })}>
-                  <span>{String(index + 1).padStart(2, '0')}</span><strong>{period.title}</strong><small>{period.startYear}—{period.endYear}</small>
-                </button>
-              ))}
-            </div>
-          </aside>
-
           <div className="map-column">
-            <div className="active-period"><span>当前阶段</span><strong>{activePeriod.title}</strong><small>{activePeriod.startYear}—{activePeriod.endYear}</small></div>
             <LiteraryMap
               locations={content.locations}
               routes={content.routeSegments}
               year={event.year}
               activePeriodId={activePeriod.id}
+              periodIdsInOrder={content.periods.map((period) => period.id)}
               periodFilterId={state.periodFilterId}
               currentLocationIds={event.locationIds}
               selectedLocationId={state.selectedLocationId}
@@ -100,13 +78,23 @@ function Experience() {
             />
           </div>
 
+          <aside className="intro-card">
+            <h1>文脉行旅</h1>
+            <p className="intro-subtitle">郭沫若文学地图</p>
+            <p className="intro-note">沿着地点，重读一位作家的时代轨迹</p>
+            <button type="button" className="primary-action" onClick={() => dispatch({ type: 'toggle-play' })}>{state.isPlaying ? '暂停行旅' : '开始探索'}</button>
+          </aside>
+
           <LocationPanel key={selectedLocation?.id ?? 'empty'} location={selectedLocation} sources={sources} media={media} onClose={() => dispatch({ type: 'select-location', locationId: '' })} />
 
           <Timeline
             events={content.timelineEvents}
+            periods={content.periods}
+            activePeriodId={activePeriod.id}
             currentEventId={state.currentEventId}
             isPlaying={state.isPlaying}
             onSelect={(eventId) => dispatch({ type: 'select-event', eventId })}
+            onSelectPeriod={(periodId) => dispatch({ type: 'select-period', periodId })}
             onTogglePlay={() => dispatch({ type: 'toggle-play' })}
           />
         </section>

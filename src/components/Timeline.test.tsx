@@ -9,12 +9,16 @@ describe('Timeline', () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
     const onTogglePlay = vi.fn();
+    const onSelectPeriod = vi.fn();
     render(
       <Timeline
         events={content.timelineEvents}
+        periods={content.periods}
+        activePeriodId={content.periods[0].id}
         currentEventId="event-1892"
         isPlaying={false}
         onSelect={onSelect}
+        onSelectPeriod={onSelectPeriod}
         onTogglePlay={onTogglePlay}
       />,
     );
@@ -23,6 +27,9 @@ describe('Timeline', () => {
     expect(onSelect).toHaveBeenCalledWith('event-1921');
     await user.click(screen.getByRole('button', { name: '播放行旅' }));
     expect(onTogglePlay).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole('button', { name: /求学赴日/ }));
+    expect(onSelectPeriod).toHaveBeenCalledWith(content.periods[1].id);
+    expect(screen.getByRole('button', { name: /少年启蒙/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('uses arrow keys to select adjacent events', async () => {
@@ -31,9 +38,12 @@ describe('Timeline', () => {
     render(
       <Timeline
         events={content.timelineEvents}
+        periods={content.periods}
+        activePeriodId={content.periods[0].id}
         currentEventId="event-1892"
         isPlaying={false}
         onSelect={onSelect}
+        onSelectPeriod={vi.fn()}
         onTogglePlay={vi.fn()}
       />,
     );

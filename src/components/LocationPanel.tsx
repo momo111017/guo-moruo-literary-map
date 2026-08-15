@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ArchiveItem, Location, SourceRecord } from '../content/types';
+import { getPanelPlaceTitle } from '../geo/place-label';
 
 interface LocationPanelProps {
   location: Location | null;
@@ -27,10 +28,7 @@ export function LocationPanel({ location, sources, media, onClose }: LocationPan
   }
 
   const visits = location.visits.map((visit) => visit.startYear === visit.endYear ? `${visit.startYear}` : `${visit.startYear}—${visit.endYear}`).join('、');
-  const displayName = location.name
-    .replace('郭沫若故居', '故居')
-    .replace('旧制第六高等学校', '旧六高')
-    .replace('九州帝国大学', '九州帝大');
+  const displayName = getPanelPlaceTitle(location.id, location.name);
 
   return (
     <aside className="location-panel" aria-label={`${location.name}详情`}>

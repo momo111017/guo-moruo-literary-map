@@ -1,15 +1,28 @@
+import { Pause, Play } from '@phosphor-icons/react';
 import { useEffect, useRef } from 'react';
-import type { TimelineEvent } from '../content/types';
+import type { Period, TimelineEvent } from '../content/types';
 
 interface TimelineProps {
   events: TimelineEvent[];
+  periods: Period[];
+  activePeriodId: string;
   currentEventId: string;
   isPlaying: boolean;
   onSelect: (eventId: string) => void;
+  onSelectPeriod: (periodId: string) => void;
   onTogglePlay: () => void;
 }
 
-export function Timeline({ events, currentEventId, isPlaying, onSelect, onTogglePlay }: TimelineProps) {
+export function Timeline({
+  events,
+  periods,
+  activePeriodId,
+  currentEventId,
+  isPlaying,
+  onSelect,
+  onSelectPeriod,
+  onTogglePlay,
+}: TimelineProps) {
   const currentIndex = Math.max(0, events.findIndex((event) => event.id === currentEventId));
   const currentButton = useRef<HTMLButtonElement | null>(null);
 
@@ -34,12 +47,28 @@ export function Timeline({ events, currentEventId, isPlaying, onSelect, onToggle
     }}>
       <div className="timeline__control">
         <button type="button" className="text-button timeline__play" onClick={onTogglePlay} aria-pressed={isPlaying}>
+          {isPlaying ? <Pause size={19} weight="fill" aria-hidden="true" /> : <Play size={19} weight="fill" aria-hidden="true" />}
           {isPlaying ? '暂停行旅' : '播放行旅'}
         </button>
         <div className="timeline__now" aria-live="polite">
           <strong>{events[currentIndex].year}</strong>
           <span>{events[currentIndex].title}</span>
         </div>
+      </div>
+      <div className="timeline__periods" aria-label="人生阶段筛选">
+        {periods.map((period, index) => (
+          <button
+            type="button"
+            key={period.id}
+            aria-pressed={period.id === activePeriodId}
+            className={period.id === activePeriodId ? 'is-active' : undefined}
+            onClick={() => onSelectPeriod(period.id)}
+          >
+            <span>{String(index + 1).padStart(2, '0')}</span>
+            <strong>{period.title}</strong>
+            <small>{period.startYear}—{period.endYear}</small>
+          </button>
+        ))}
       </div>
       <ol className="timeline__events">
         {events.map((event, index) => {
