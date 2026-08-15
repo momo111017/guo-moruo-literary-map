@@ -16,7 +16,9 @@ export function Timeline({ events, currentEventId, isPlaying, onSelect, onToggle
   useEffect(() => {
     const button = currentButton.current;
     if (button && typeof button.scrollIntoView === 'function') {
-      button.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+      const reduceMotion = typeof window.matchMedia === 'function'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      button.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
     }
   }, [currentEventId]);
 

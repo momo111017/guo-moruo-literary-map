@@ -1,9 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-
-function App() {
-  return <main id="app" aria-label="文脉行旅郭沫若文学地图" />;
-}
+import { App } from './App';
 
 const rootElement = document.getElementById('root');
 

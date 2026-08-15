@@ -24,4 +24,22 @@ describe('Timeline', () => {
     await user.click(screen.getByRole('button', { name: '播放行旅' }));
     expect(onTogglePlay).toHaveBeenCalledOnce();
   });
+
+  it('uses arrow keys to select adjacent events', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    render(
+      <Timeline
+        events={content.timelineEvents}
+        currentEventId="event-1892"
+        isPlaying={false}
+        onSelect={onSelect}
+        onTogglePlay={vi.fn()}
+      />,
+    );
+
+    screen.getByRole('button', { name: '1892' }).focus();
+    await user.keyboard('{ArrowRight}');
+    expect(onSelect).toHaveBeenCalledWith('event-1910');
+  });
 });

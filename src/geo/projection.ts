@@ -19,9 +19,9 @@ const boundsFeature = {
   type: 'Polygon' as const,
   coordinates: [[
     [MAP_BOUNDS.minLongitude, MAP_BOUNDS.minLatitude],
-    [MAP_BOUNDS.maxLongitude, MAP_BOUNDS.minLatitude],
-    [MAP_BOUNDS.maxLongitude, MAP_BOUNDS.maxLatitude],
     [MAP_BOUNDS.minLongitude, MAP_BOUNDS.maxLatitude],
+    [MAP_BOUNDS.maxLongitude, MAP_BOUNDS.maxLatitude],
+    [MAP_BOUNDS.maxLongitude, MAP_BOUNDS.minLatitude],
     [MAP_BOUNDS.minLongitude, MAP_BOUNDS.minLatitude],
   ]],
 };
@@ -39,7 +39,8 @@ export function createLiteraryProjection(width: number, height: number): Literar
     .fitExtent(
       [[24, 24], [Math.max(48, width - 24), Math.max(48, height - 24)]],
       boundsFeature,
-    );
+    )
+    .clipExtent([[0, 0], [width, height]]);
 
   const topology = landTopology as unknown as TopologyLike;
   const land = feature(topology as never, topology.objects.land as never) as unknown as
