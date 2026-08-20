@@ -40,3 +40,39 @@ Date: 2026-08-20
 - \`pnpm build\`: passed.
 - Full-suite verification is recorded in the final implementation commit.
 
+---
+
+# Admin 1 Detail and Timeline Motion QA
+
+Date: 2026-08-20
+
+## Primary result
+
+- Desktop screenshot: `docs/superpowers/qa/qa-admin-motion-1586x992.png`
+- Tablet screenshot: `docs/superpowers/qa/qa-admin-motion-768x1024.png`
+- Mobile screenshot: `docs/superpowers/qa/qa-admin-motion-375x812.png`
+- Before/after comparison: `docs/superpowers/qa/qa-admin-motion-comparison.png`
+- Geographic sources: World Atlas 10m country geometry plus Natural Earth 10m Admin 1 boundaries, clipped to the fixed East Asia frame.
+
+## Visual checks
+
+| Viewport | Result | Notes |
+| --- | --- | --- |
+| 1586×992 | Pass | 135,552-character Admin 1 path renders between land and country borders; all 11 literary points remain projected; no horizontal overflow. |
+| 768×1024 | Pass | Province and prefecture outlines remain legible beneath the fixed overlays; event and period rails scroll internally without widening the page. |
+| 375×812 | Pass | The simplified mobile composition retains the detailed geography, 11 points, active-stage place strip, and internally scrolling timeline without page overflow. |
+
+## Motion and interaction checks
+
+- Timeline progress and traveler use the same computed event index; selecting 1921 produced `31.25%` for both.
+- The shared rail and traveler use 700ms eased transitions; the keyed arrival pulse is attached only to the latest selected event.
+- The traveler aligns with the first and last node centers. During QA the rail was moved from 40px to 35.5px and the redundant active dot hidden to remove a visible double marker.
+- Playback advanced from 1913 to 1914 and then 1918 while `aria-pressed="true"`, confirming that period changes do not pause the journey.
+- Reduced-motion CSS disables the rail transitions and removes the arrival pulse.
+- Browser console contained no warnings or errors during the three viewport checks.
+
+## Automated verification
+
+- `pnpm test`: 11 files and 38 tests passed.
+- `pnpm build`: passed, including deterministic Admin 1 asset validation before TypeScript and Vite compilation.
+- `git diff --check`: passed.

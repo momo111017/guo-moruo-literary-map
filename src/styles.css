@@ -343,7 +343,7 @@ img { display: block; max-width: 100%; }
 .timeline__track {
   position: absolute;
   z-index: 0;
-  top: 40px;
+  top: 35.5px;
   right: calc(50% / var(--event-count));
   left: calc(50% / var(--event-count));
   height: 1px;
@@ -381,7 +381,7 @@ img { display: block; max-width: 100%; }
 .timeline__event::before { content: none; }
 .timeline__dot { z-index: 1; width: 9px; height: 9px; border: 1px solid var(--moss); border-radius: 50%; background: var(--paper); }
 .timeline__event.is-past .timeline__dot { background: var(--moss); }
-.timeline__event.is-active .timeline__dot { width: 9px; height: 9px; border: 1px solid var(--moss); outline: 0; background: transparent; }
+.timeline__event.is-active .timeline__dot { width: 9px; height: 9px; border: 1px solid var(--moss); outline: 0; background: transparent; opacity: 0; }
 .timeline__year { color: var(--ink-soft); font: 12px/1 var(--serif); }
 .timeline__event.is-active .timeline__year { color: var(--vermilion); font-size: 17px; }
 .timeline__range { position: absolute; right: 20px; bottom: 3px; width: calc(100% - 300px); accent-color: var(--vermilion); opacity: 0.01; }
