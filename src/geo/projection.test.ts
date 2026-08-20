@@ -54,4 +54,13 @@ describe('createLiteraryProjection', () => {
     expect(geoContains(map.land, shanghai.coordinates)).toBe(true);
     expect(geoContains(map.land, fukuoka.coordinates)).toBe(true);
   });
+
+  it('exposes 10m country and same-country Admin 1 boundary paths', () => {
+    const map = createLiteraryProjection(1586, 992);
+
+    expect(map.path(map.land)).toMatch(/^M/);
+    expect(map.path(map.borders)).toMatch(/^M/);
+    expect(map.path(map.administrativeBorders)).toMatch(/^M/);
+    expect(map.administrativeBorders.coordinates.length).toBeGreaterThan(50);
+  });
 });

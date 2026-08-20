@@ -1,6 +1,7 @@
 import { geoMercator, geoPath, type GeoPath, type GeoProjection } from 'd3-geo';
 import { feature, mesh } from 'topojson-client';
-import worldTopology from 'world-atlas/countries-50m.json';
+import worldTopology from 'world-atlas/countries-10m.json';
+import adminTopologySource from '../assets/east-asia-admin1-10m.json';
 import type { Coordinates } from '../content/types';
 
 type TopologyLike = {
@@ -8,6 +9,19 @@ type TopologyLike = {
   objects: {
     land: unknown;
     countries: unknown;
+  };
+};
+
+type AdminTopologyLike = {
+  type: 'Topology';
+  objects: {
+    admin1: unknown;
+  };
+};
+
+type AdminGeometry = {
+  properties?: {
+    adm0_a3?: string;
   };
 };
 
@@ -34,6 +48,7 @@ export interface LiteraryProjection {
   path: GeoPath;
   land: GeoJSON.Feature | GeoJSON.FeatureCollection;
   borders: GeoJSON.MultiLineString;
+  administrativeBorders: GeoJSON.MultiLineString;
   projectCoordinate: (coordinates: Coordinates) => [number, number] | null;
 }
 
@@ -55,12 +70,27 @@ export function createLiteraryProjection(width: number, height: number): Literar
     topology.objects.countries as never,
     (left, right) => left !== right,
   ) as unknown as GeoJSON.MultiLineString;
+  const adminTopology = adminTopologySource as unknown as AdminTopologyLike;
+  const administrativeBorders = mesh(
+    adminTopology as never,
+    adminTopology.objects.admin1 as never,
+    (left, right) => {
+      const leftAdmin = left as unknown as AdminGeometry;
+      const rightAdmin = right as unknown as AdminGeometry;
+
+      return (
+        left !== right
+        && leftAdmin.properties?.adm0_a3 === rightAdmin.properties?.adm0_a3
+      );
+    },
+  ) as unknown as GeoJSON.MultiLineString;
 
   return {
     projection,
     path: geoPath(projection),
     land,
     borders,
+    administrativeBorders,
     projectCoordinate(coordinates) {
       const [longitude, latitude] = coordinates;
       if (
