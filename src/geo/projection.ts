@@ -1,11 +1,14 @@
 import { geoMercator, geoPath, type GeoPath, type GeoProjection } from 'd3-geo';
-import { feature } from 'topojson-client';
-import landTopology from '../assets/land-110m.json';
+import { feature, mesh } from 'topojson-client';
+import worldTopology from 'world-atlas/countries-50m.json';
 import type { Coordinates } from '../content/types';
 
 type TopologyLike = {
   type: 'Topology';
-  objects: { land: unknown };
+  objects: {
+    land: unknown;
+    countries: unknown;
+  };
 };
 
 const MAP_BOUNDS = {
@@ -30,6 +33,7 @@ export interface LiteraryProjection {
   projection: GeoProjection;
   path: GeoPath;
   land: GeoJSON.Feature | GeoJSON.FeatureCollection;
+  borders: GeoJSON.MultiLineString;
   projectCoordinate: (coordinates: Coordinates) => [number, number] | null;
 }
 
@@ -42,15 +46,21 @@ export function createLiteraryProjection(width: number, height: number): Literar
     )
     .clipExtent([[0, 0], [width, height]]);
 
-  const topology = landTopology as unknown as TopologyLike;
+  const topology = worldTopology as unknown as TopologyLike;
   const land = feature(topology as never, topology.objects.land as never) as unknown as
     | GeoJSON.Feature
     | GeoJSON.FeatureCollection;
+  const borders = mesh(
+    topology as never,
+    topology.objects.countries as never,
+    (left, right) => left !== right,
+  ) as unknown as GeoJSON.MultiLineString;
 
   return {
     projection,
     path: geoPath(projection),
     land,
+    borders,
     projectCoordinate(coordinates) {
       const [longitude, latitude] = coordinates;
       if (
