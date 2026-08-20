@@ -1,8 +1,14 @@
 import { useMemo } from 'react';
 import type { Location, RouteSegment } from '../content/types';
-import { IMAGE_MAP_HEIGHT, IMAGE_MAP_WIDTH, getImageMapPoint } from '../geo/image-map-points';
 import { getMapLabelPlacement, getMapPlaceLabel } from '../geo/place-label';
+import { createLiteraryProjection } from '../geo/projection';
 import { getRouteEra } from '../geo/route-visibility';
+
+const MAP_WIDTH = 1586;
+const MAP_HEIGHT = 992;
+const literaryProjection = createLiteraryProjection(MAP_WIDTH, MAP_HEIGHT);
+const landPath = literaryProjection.path(literaryProjection.land) ?? undefined;
+const borderPath = literaryProjection.path(literaryProjection.borders) ?? undefined;
 
 interface LiteraryMapProps {
   locations: Location[];
@@ -29,7 +35,7 @@ export function LiteraryMap({
 }: LiteraryMapProps) {
   const projected = useMemo(() => new Map(locations.map((location) => [
     location.id,
-    getImageMapPoint(location.id),
+    literaryProjection.projectCoordinate(location.coordinates),
   ])), [locations]);
   const orderedLocations = useMemo(() => [...locations].sort((a, b) => {
     const priority = (location: Location) =>
@@ -51,19 +57,24 @@ export function LiteraryMap({
       </div>
       <div className="map-stage">
         <svg
+          data-testid="literary-map"
           className="literary-map"
-          viewBox={`0 0 ${IMAGE_MAP_WIDTH} ${IMAGE_MAP_HEIGHT}`}
-          preserveAspectRatio="xMidYMid slice"
+          viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
+          preserveAspectRatio="xMidYMid meet"
           role="img"
           aria-label={`郭沫若文学行旅地图，当前年份 ${year}`}
         >
-          <rect className="map-water" width={IMAGE_MAP_WIDTH} height={IMAGE_MAP_HEIGHT} />
+          <rect className="map-water" width={MAP_WIDTH} height={MAP_HEIGHT} />
           <image
-            href="/media/east-asia-ink-map-background-v1.png"
-            width={IMAGE_MAP_WIDTH}
-            height={IMAGE_MAP_HEIGHT}
-            preserveAspectRatio="xMidYMid slice"
+            data-testid="map-texture"
+            href="/media/east-asia-ink-texture-v2.png"
+            width={MAP_WIDTH}
+            height={MAP_HEIGHT}
+            preserveAspectRatio="none"
           />
+          <path className="map-land-shadow" d={landPath} aria-hidden="true" />
+          <path data-testid="map-land" className="map-land" d={landPath} aria-hidden="true" />
+          <path data-testid="map-borders" className="map-borders" d={borderPath} aria-hidden="true" />
           <g className="map-routes" aria-hidden="true">
               {routes.map((route) => {
                 const from = projected.get(route.fromId);
@@ -90,6 +101,7 @@ export function LiteraryMap({
                 return (
                   <g
                     key={location.id}
+                    data-testid={`map-point-${location.id}`}
                     role="button"
                     tabIndex={0}
                     aria-label={`${location.name}，${location.visits.map((visit) => `${visit.startYear}至${visit.endYear}年`).join('、')}`}
