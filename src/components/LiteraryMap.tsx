@@ -9,6 +9,7 @@ const MAP_HEIGHT = 992;
 const literaryProjection = createLiteraryProjection(MAP_WIDTH, MAP_HEIGHT);
 const landPath = literaryProjection.path(literaryProjection.land) ?? undefined;
 const borderPath = literaryProjection.path(literaryProjection.borders) ?? undefined;
+const administrativeBorderPath = literaryProjection.path(literaryProjection.administrativeBorders) ?? undefined;
 
 interface LiteraryMapProps {
   locations: Location[];
@@ -74,6 +75,12 @@ export function LiteraryMap({
           />
           <path className="map-land-shadow" d={landPath} aria-hidden="true" />
           <path data-testid="map-land" className="map-land" d={landPath} aria-hidden="true" />
+          <path
+            data-testid="map-admin-borders"
+            className="map-admin-borders"
+            d={administrativeBorderPath}
+            aria-hidden="true"
+          />
           <path data-testid="map-borders" className="map-borders" d={borderPath} aria-hidden="true" />
           <g className="map-routes" aria-hidden="true">
               {routes.map((route) => {

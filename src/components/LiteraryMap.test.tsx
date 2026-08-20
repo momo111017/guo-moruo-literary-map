@@ -26,7 +26,13 @@ describe('LiteraryMap', () => {
     expect(screen.getByTestId('literary-map')).toHaveAttribute('preserveAspectRatio', 'xMidYMid meet');
     expect(screen.getByTestId('map-texture')).toHaveAttribute('href', '/media/east-asia-ink-texture-v2.png');
     expect(screen.getByTestId('map-land').getAttribute('d')).toMatch(/^M/);
+    expect(screen.getByTestId('map-admin-borders').getAttribute('d')).toMatch(/^M/);
     expect(screen.getByTestId('map-borders').getAttribute('d')).toMatch(/^M/);
+
+    const mapLayerClasses = Array.from(screen.getByTestId('literary-map').children)
+      .map((element) => element.getAttribute('class'));
+    expect(mapLayerClasses.indexOf('map-land')).toBeLessThan(mapLayerClasses.indexOf('map-admin-borders'));
+    expect(mapLayerClasses.indexOf('map-admin-borders')).toBeLessThan(mapLayerClasses.indexOf('map-borders'));
 
     const map = createLiteraryProjection(1586, 992);
     for (const location of content.locations) {
