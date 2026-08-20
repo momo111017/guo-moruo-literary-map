@@ -52,4 +52,44 @@ describe('Timeline', () => {
     await user.keyboard('{ArrowRight}');
     expect(onSelect).toHaveBeenCalledWith('event-1910');
   });
+
+  it('derives one animated progress state and cancels stale arrivals', () => {
+    const props = {
+      events: content.timelineEvents,
+      periods: content.periods,
+      activePeriodId: 'youth',
+      isPlaying: false,
+      onSelect: vi.fn(),
+      onSelectPeriod: vi.fn(),
+      onTogglePlay: vi.fn(),
+    };
+    const view = render(<Timeline {...props} currentEventId="event-1892" />);
+
+    expect(screen.getByTestId('timeline-progress')).toHaveStyle({ width: '0%' });
+    expect(screen.getByTestId('timeline-traveler')).toHaveStyle({ left: '0%' });
+    expect(screen.queryByTestId('timeline-arrival-pulse')).not.toBeInTheDocument();
+
+    view.rerender(<Timeline {...props} currentEventId="event-1921" />);
+
+    expect(screen.getByTestId('timeline-progress')).toHaveStyle({ width: '31.25%' });
+    expect(screen.getByTestId('timeline-traveler')).toHaveStyle({ left: '31.25%' });
+    expect(screen.getByTestId('timeline-arrival-pulse')).toHaveAttribute('data-event-id', 'event-1921');
+    expect(screen.getByTestId('timeline-now-content')).toHaveAttribute('data-event-id', 'event-1921');
+
+    view.rerender(<Timeline {...props} currentEventId="event-1910" />);
+    view.rerender(<Timeline {...props} currentEventId="event-1913" />);
+    view.rerender(<Timeline {...props} currentEventId="event-1914" />);
+    expect(screen.getAllByTestId('timeline-arrival-pulse')).toHaveLength(1);
+    expect(screen.getByTestId('timeline-arrival-pulse')).toHaveAttribute('data-event-id', 'event-1914');
+
+    view.rerender(
+      <Timeline
+        {...props}
+        events={[content.timelineEvents[0]]}
+        currentEventId="event-1892"
+      />,
+    );
+    expect(screen.getByTestId('timeline-progress')).toHaveStyle({ width: '0%' });
+    expect(screen.getByTestId('timeline-traveler')).toHaveStyle({ left: '0%' });
+  });
 });

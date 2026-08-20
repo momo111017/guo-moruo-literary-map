@@ -1,5 +1,6 @@
 import { Pause, Play } from '@phosphor-icons/react';
 import { useEffect, useRef } from 'react';
+import type { CSSProperties } from 'react';
 import type { Period, TimelineEvent } from '../content/types';
 
 interface TimelineProps {
@@ -24,6 +25,12 @@ export function Timeline({
   onTogglePlay,
 }: TimelineProps) {
   const currentIndex = Math.max(0, events.findIndex((event) => event.id === currentEventId));
+  const eventCount = Math.max(1, events.length);
+  const progress = eventCount > 1 ? currentIndex / (eventCount - 1) : 0;
+  const progressPercent = `${progress * 100}%`;
+  const initialEventId = useRef(currentEventId);
+  const hasMoved = useRef(false);
+  if (currentEventId !== initialEventId.current) hasMoved.current = true;
   const currentButton = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -51,8 +58,15 @@ export function Timeline({
           {isPlaying ? '暂停行旅' : '播放行旅'}
         </button>
         <div className="timeline__now" aria-live="polite">
-          <strong>{events[currentIndex].year}</strong>
-          <span>{events[currentIndex].title}</span>
+          <div
+            key={currentEventId}
+            className="timeline__now-content"
+            data-testid="timeline-now-content"
+            data-event-id={currentEventId}
+          >
+            <strong>{events[currentIndex].year}</strong>
+            <span>{events[currentIndex].title}</span>
+          </div>
         </div>
       </div>
       <div className="timeline__periods" aria-label="人生阶段筛选">
@@ -70,25 +84,53 @@ export function Timeline({
           </button>
         ))}
       </div>
-      <ol className="timeline__events">
-        {events.map((event, index) => {
-          const active = event.id === currentEventId;
-          return (
-            <li key={event.id}>
-              <button
-                ref={active ? currentButton : undefined}
-                type="button"
-                className={`timeline__event${active ? ' is-active' : ''}${index < currentIndex ? ' is-past' : ''}`}
-                aria-current={active ? 'step' : undefined}
-                onClick={() => onSelect(event.id)}
-              >
-                <span className="timeline__dot" aria-hidden="true" />
-                <span className="timeline__year">{event.year}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+      <div className="timeline__events-scroll">
+        <div
+          className="timeline__rail"
+          style={{ '--event-count': eventCount } as CSSProperties}
+        >
+          <div className="timeline__track" aria-hidden="true">
+            <span
+              data-testid="timeline-progress"
+              className="timeline__progress"
+              style={{ width: progressPercent }}
+            />
+            <span
+              data-testid="timeline-traveler"
+              className="timeline__traveler"
+              style={{ left: progressPercent }}
+            >
+              {hasMoved.current && (
+                <i
+                  key={currentEventId}
+                  data-testid="timeline-arrival-pulse"
+                  data-event-id={currentEventId}
+                  className="timeline__arrival-pulse"
+                />
+              )}
+            </span>
+          </div>
+          <ol className="timeline__events">
+            {events.map((event, index) => {
+              const active = event.id === currentEventId;
+              return (
+                <li key={event.id}>
+                  <button
+                    ref={active ? currentButton : undefined}
+                    type="button"
+                    className={`timeline__event${active ? ' is-active' : ''}${index < currentIndex ? ' is-past' : ''}`}
+                    aria-current={active ? 'step' : undefined}
+                    onClick={() => onSelect(event.id)}
+                  >
+                    <span className="timeline__dot" aria-hidden="true" />
+                    <span className="timeline__year">{event.year}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </div>
       <label className="sr-only" htmlFor="timeline-range">拖动选择时间节点</label>
       <input
         id="timeline-range"
