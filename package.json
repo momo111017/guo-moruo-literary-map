@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/validate-map-assets.mjs && tsc -b && vite build",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "validate:map-assets": "node scripts/validate-map-assets.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
